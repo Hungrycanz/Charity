@@ -1,5 +1,6 @@
 <?php
 session_start();
+mysqli_report(MYSQLI_REPORT_OFF);
 $conn=new mysqli("localhost", "root", "","charity");
 if($conn->connect_error){
   die("connection failed". $conn->connect_error);
@@ -33,23 +34,39 @@ $mt->close();
 elseif(isset($_POST['register'])){
     $name=trim($_POST['name']??'');
     $email=$_POST['email'];
-    $password=password_hash($_POST['password'],PASSWORD_DEFAULT);
+    $password0=$_POST['password'];
+    $password1=$_POST['confirm_password'];
+
+    if($password0!==$password1){
+      header("Location: form.php?error=passwordnomatch#register");
+      exit();
+    }
+
+    $password=password_hash($password0, PASSWORD_DEFAULT);
+
     $role=$_POST['role'];
+
     if(empty($name)){
       die("Full name cannot be empty.");
     }
+
     $mt=$conn->prepare('INSERT INTO donors(name,email,password,role) VALUES(?,?,?,?)');
     $mt->bind_param('ssss', $name, $email, $password, $role);
-
     if($mt->execute()){
       //echo "registration successful";
-       echo "<script>
-      alert('Registration successful. Please sign in.');
+       echo "<script>alert('Registration successful. Please sign in.');
       window.location.href='form.php';
       </script>";
-    }else{
-      echo "Registration failed" .$mt->error;
+    }else{ 
+      
+      if($conn->errno==1062){
+      echo "<script>alert('Username already exists!'); window.location.href='form.php#';</script>";
     }
+      else {echo "<script>alert('Something went wrong');</script>";
+      
+    }
+    }
+
     $mt->close();
   } 
 }
